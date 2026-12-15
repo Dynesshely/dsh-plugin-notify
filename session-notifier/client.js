@@ -1755,10 +1755,27 @@ window.__ModuleLoader__.load({
         }
       }, 'session-notifier: service face and console hook')
 
-      ctx.inject(['uiSession', 'sessions'], (scope) => {
+      /**
+       * Attach the notifier to one injected scope once its status source is reachable.
+       *
+       * DSH 0.2.2-rc.2 moved the Session status table out of `uiSession` into the
+       * separate `uiSession.sessionStatus` service. Reading it through
+       * `scope.uiSession.sessionStatus` without injecting that service now fails
+       * with `cannot get property "uiSession.sessionStatus" without inject`.
+       * Older clients expose it as a member of the `uiSession` service, so the
+       * caller picks the right source and this keeps the subscription shared.
+       * @param scope - the injected scope carrying `uiSession` and `sessions`.
+       * @param status - the status source (`getSnapshot` + `subscribe`).
+       */
+      let statusArmed = false
+      const watchStatus = (scope, status) => {
+        if (statusArmed) return
+        if (status === undefined || status === null
+          || typeof status.getSnapshot !== 'function'
+          || typeof status.subscribe !== 'function') return
+        statusArmed = true
         currentScope = { uiSession: scope.uiSession, sessions: scope.sessions }
         scope.effect(() => {
-          const status = scope.uiSession.sessionStatus
           const gate = createCompletionGate()
           const scopeDeps = () => deps(scope)
           let previous = status.getSnapshot()
@@ -1822,8 +1839,30 @@ window.__ModuleLoader__.load({
             gate.clear()
             offStatus()
             if (typeof offCatalog === 'function') offCatalog()
+            statusArmed = false
           }
         }, 'session-notifier: Session status')
+      }
+
+      // New clients: the status table is its own service and must be injected.
+      // On older clients this service does not exist, so this injection simply
+      // stays pending and the legacy branch below takes over.
+      ctx.inject(['uiSession', 'sessions', 'uiSession.sessionStatus'], (scope) => {
+        watchStatus(scope, scope.uiSession.sessionStatus)
+      })
+
+      // Older clients: sessionStatus is a member of the injected `uiSession`.
+      // On newer clients reading it without its own injection throws; swallow
+      // that and leave the work to the branch above.
+      ctx.inject(['uiSession', 'sessions'], (scope) => {
+        let status
+        try {
+          status = scope.uiSession.sessionStatus
+        } catch {
+          return
+        }
+        if (status === undefined || status === null) return
+        watchStatus(scope, status)
       })
     }
 

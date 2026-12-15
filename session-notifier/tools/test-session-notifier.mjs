@@ -159,7 +159,7 @@ const withGoal = (row, phase, rounds) => ({
 let handledPolls = 0
 const handledPollCount = () => handledPolls
 
-async function boot ({ storage = {}, focused = true, current = undefined, permission = 'granted', initialStatus = undefined, notificationApi = true, withWorkspace = true, userAgent = 'test-browser', raiseRejects = false, noHandledRoutes = false } = {}) {
+async function boot ({ storage = {}, focused = true, current = undefined, permission = 'granted', initialStatus = undefined, notificationApi = true, withWorkspace = true, userAgent = 'test-browser', raiseRejects = false, noHandledRoutes = false, splitSessionStatus = false } = {}) {
   notifications.length = 0
   audioContexts = []
   permissionRequests = 0
@@ -329,8 +329,25 @@ async function boot ({ storage = {}, focused = true, current = undefined, permis
       cleanups.push(off)
     },
     inject: (deps, callback) => {
+      // Simulate both Client compositions the plugin has to run on:
+      //   - legacy: sessionStatus is a plain member of uiSession.
+      //   - split (DSH 0.2.2-rc.2+): it is the separate `uiSession.sessionStatus`
+      //     service; reading it without injecting that name throws.
+      const needsStatusService = deps.includes('uiSession.sessionStatus')
+      if (!splitSessionStatus && needsStatusService) return // service absent: injection stays pending
+      const hasStatus = splitSessionStatus ? needsStatusService : true
+      const uiSessionView = splitSessionStatus && !hasStatus
+        ? new Proxy(uiSession, {
+            get: (target, prop, receiver) => {
+              if (prop === 'sessionStatus') {
+                throw new Error('cannot get property "uiSession.sessionStatus" without inject')
+              }
+              return Reflect.get(target, prop, receiver)
+            },
+          })
+        : uiSession
       const scope = {
-        uiSession,
+        uiSession: uiSessionView,
         sessions,
         effect: (fn) => {
           const off = fn()
@@ -426,6 +443,32 @@ await check('turn end while away raises a sound and a desktop notification once 
   assert.equal(titles()[0], '会话已完成 · My session')
   assert.equal(bodies()[0], '这一轮已经结束，点开查看结果。')
   assert.ok(tones() > 0)
+})
+
+await check('a split uiSession.sessionStatus client (DSH 0.2.2-rc.2+) still gets completion alerts', async () => {
+  // On new clients reading uiSession.sessionStatus without its own injection
+  // throws; the notifier must inject it as a separate service.
+  const { statusStore, clock } = await boot({ splitSessionStatus: true })
+  statusStore.set(snapshot(running('s1')))
+  statusStore.set(snapshot(idle('s1')))
+  clock.advance(SETTLE_MS)
+  assert.equal(notifications.length, 1, 'exactly one alert: the two injection branches must not double-arm')
+  assert.equal(titles()[0], '会话已完成 · My session')
+})
+
+await check('a split uiSession.sessionStatus client still gets interaction alerts immediately', async () => {
+  const { statusStore } = await boot({ splitSessionStatus: true })
+  statusStore.set(snapshot([ 's1', { running: false, pendingInteraction: question('q1', 'hi'), completionUnread: false } ]))
+  assert.equal(notifications.length, 1)
+  assert.equal(notifications[0].title, '需要你回答 · My session')
+})
+
+await check('a legacy client with sessionStatus on uiSession needs no separate service', async () => {
+  // The default boot models old clients: injecting uiSession.sessionStatus
+  // stays pending (that service does not exist), and the uiSession member works.
+  const { statusStore } = await boot()
+  statusStore.set(snapshot([ 's1', { running: false, pendingInteraction: question('q1', 'hi'), completionUnread: false } ]))
+  assert.equal(notifications.length, 1)
 })
 
 await check('the alert waits out the settle window instead of firing on the boundary', async () => {

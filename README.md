@@ -5,8 +5,8 @@
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-4D6BFE?style=flat-square" alt="License: MIT"></a>
   <a href="https://github.com/Dynesshely/dsh-plugin-notify"><img src="https://img.shields.io/badge/DSH-plugin-4D6BFE?style=flat-square" alt="DSH plugin"></a>
-  <img src="https://img.shields.io/badge/version-1.1.0-22d3ee?style=flat-square" alt="Version 1.1.0">
-  <img src="https://img.shields.io/badge/tests-112%20passing-10b981?style=flat-square" alt="112 tests passing">
+<img src="https://img.shields.io/badge/version-1.1.1-22d3ee?style=flat-square" alt="Version 1.1.1">
+<img src="https://img.shields.io/badge/tests-115%20passing-10b981?style=flat-square" alt="115 tests passing">
   <img src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node >= 20">
   <a href="https://github.com/Dynesshely/dsh-plugin-notify/pulls"><img src="https://img.shields.io/badge/PRs-welcome-8b5cf6?style=flat-square" alt="PRs welcome"></a>
 </p>
@@ -69,7 +69,7 @@ The plugin has **zero runtime dependencies**, no build step, and needs no `npm i
 
 ```bash
 # Only Node >= 20 is required; there are no third-party dependencies
-node session-notifier/tools/test-session-notifier.mjs   # behavioural tests, 81 checks
+node session-notifier/tools/test-session-notifier.mjs   # behavioural tests, 84 checks
 node session-notifier/tools/test-session-notifier-host.mjs   # Host half, 31 checks
 cd session-notifier && npm run check                    # syntax check across five files
 ```
@@ -102,7 +102,7 @@ dsh-plugin-notify/
 │   ├── client.js               # browser half: decisions, chime, toasts, settings page, console API
 │   ├── locale/{zh,en}.json     # title and description shown by the plugin manager
 │   ├── tools/
-│   │   ├── test-session-notifier.mjs    # behavioural tests on a controlled clock (81 checks)
+│   │   ├── test-session-notifier.mjs    # behavioural tests on a controlled clock (84 checks)
 │   │   ├── test-session-notifier-host.mjs # Host half: route/SSE contracts and the generated Win32 script (31 checks)
 │   │   ├── probe-round-cadence.mjs      # recomputes the 1.2 s / 15 s thresholds
 │   │   └── lib/session-log.mjs          # frame-splits session logs (one zstd frame per line)

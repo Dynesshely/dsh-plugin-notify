@@ -109,6 +109,7 @@ __dshSessionNotifier.setTitleTemplate('question', '【{session}】来消息了')
 
 ## 兼容与降级
 
+- **DSH 客户端版本**：0.2.2-rc.2 起会话状态表从 `uiSession` 成员变为独立的 `uiSession.sessionStatus` 服务，未注入该服务时读取会抛错。插件同时安装两条注入路径：新客户端走独立服务，旧客户端仍读 `uiSession.sessionStatus` 成员，两者都不可用时才安静降级（不影响提示音与设置页）；
 - 没有 `Notification` API 或权限被拒：只保留提示音，状态行说明原因；
 - 页面从未发生用户交互：浏览器不允许出声，点击页面即可；
 - 页面关闭时不会提醒（事件驱动）；
@@ -128,7 +129,7 @@ plugin_manager remove_bundle   ->  dsh-session-notifier
 ## 验证
 
 ```bash
-node session-notifier/tools/test-session-notifier.mjs        # 浏览器半边，81 项
+node session-notifier/tools/test-session-notifier.mjs        # 浏览器半边，84 项
 node session-notifier/tools/test-session-notifier-host.mjs   # 宿主半边，31 项
 npm run check                                               # 语法检查
 ```
