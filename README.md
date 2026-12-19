@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **This repository is archived.** Development has moved to the [Deepseek-Harness-Plus](https://github.com/Dynesshely/Deepseek-Harness-Plus) monorepo: [`packages/dsh-plugin-notify`](https://github.com/Dynesshely/Deepseek-Harness-Plus/tree/main/packages/dsh-plugin-notify).
+
 <p align="center">
   <img src="./docs/assets/banner.png" alt="session-notifier — a desktop notification plugin for DeepSeek Harness" width="100%">
 </p>
